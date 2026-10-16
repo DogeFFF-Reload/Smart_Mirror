@@ -1,0 +1,9 @@
+{
+  "_说明": "演示用的历史穿着记录，days_ago 表示几天前。程序首次运行时会和真实记录 wear_log.json 合并使用。",
+  "entries": [
+    {"days_ago": 1, "items": ["top_01", "bottom_03", "outer_04", "shoes_01"]},
+    {"days_ago": 2, "items": ["top_03", "bottom_02", "outer_03", "shoes_04"]},
+    {"days_ago": 3, "items": ["top_05", "bottom_04", "outer_02", "shoes_03"]},
+    {"days_ago": 5, "items": ["top_06", "bottom_02", "outer_01", "shoes_02"]}
+  ]
+}

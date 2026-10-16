@@ -1,0 +1,26 @@
+{
+  "_说明": "示例衣柜。category: top 上衣 / bottom 下装 / outer 外套 / shoes 鞋。warmth 保暖 1-5，formality 正式 1-5。source: sample=网络示例图, real=实拍。",
+  "items": [
+    {"id": "top_01", "name": "白色牛津衬衫", "image": "img/wardrobe/top_01.png", "category": "top", "subcategory": "衬衫", "color": "白", "warmth": 1, "formality": 4, "seasons": ["春", "夏", "秋"], "rain_ok": true, "source": "sample"},
+    {"id": "top_02", "name": "灰色圆领针织衫", "image": "img/wardrobe/top_02.png", "category": "top", "subcategory": "针织衫", "color": "灰", "warmth": 3, "formality": 3, "seasons": ["秋", "冬"], "rain_ok": true, "source": "sample"},
+    {"id": "top_03", "name": "藏青色连帽卫衣", "image": "img/wardrobe/top_03.png", "category": "top", "subcategory": "卫衣", "color": "藏青", "warmth": 3, "formality": 1, "seasons": ["春", "秋"], "rain_ok": true, "source": "sample"},
+    {"id": "top_04", "name": "白色基础T恤", "image": "img/wardrobe/top_04.png", "category": "top", "subcategory": "T恤", "color": "白", "warmth": 1, "formality": 1, "seasons": ["夏"], "rain_ok": true, "source": "sample"},
+    {"id": "top_05", "name": "浅蓝色条纹衬衫", "image": "img/wardrobe/top_05.png", "category": "top", "subcategory": "衬衫", "color": "浅蓝", "warmth": 1, "formality": 3, "seasons": ["春", "夏", "秋"], "rain_ok": true, "source": "sample"},
+    {"id": "top_06", "name": "米色粗针毛衣", "image": "img/wardrobe/top_06.png", "category": "top", "subcategory": "毛衣", "color": "米", "warmth": 4, "formality": 2, "seasons": ["秋", "冬"], "rain_ok": true, "source": "sample"},
+
+    {"id": "bottom_01", "name": "深灰色西裤", "image": "img/wardrobe/bottom_01.png", "category": "bottom", "subcategory": "西裤", "color": "深灰", "warmth": 2, "formality": 4, "seasons": ["春", "秋", "冬"], "rain_ok": true, "source": "sample"},
+    {"id": "bottom_02", "name": "蓝色直筒牛仔裤", "image": "img/wardrobe/bottom_02.png", "category": "bottom", "subcategory": "牛仔裤", "color": "牛仔蓝", "warmth": 2, "formality": 2, "seasons": ["春", "秋", "冬"], "rain_ok": true, "source": "sample"},
+    {"id": "bottom_03", "name": "卡其色休闲裤", "image": "img/wardrobe/bottom_03.png", "category": "bottom", "subcategory": "休闲裤", "color": "卡其", "warmth": 2, "formality": 3, "seasons": ["春", "夏", "秋"], "rain_ok": true, "source": "sample"},
+    {"id": "bottom_04", "name": "黑色直筒长裤", "image": "img/wardrobe/bottom_04.png", "category": "bottom", "subcategory": "长裤", "color": "黑", "warmth": 2, "formality": 3, "seasons": ["春", "秋", "冬"], "rain_ok": true, "source": "sample"},
+
+    {"id": "outer_01", "name": "驼色羊毛大衣", "image": "img/wardrobe/outer_01.png", "category": "outer", "subcategory": "大衣", "color": "驼", "warmth": 4, "formality": 4, "seasons": ["秋", "冬"], "rain_ok": false, "source": "sample"},
+    {"id": "outer_02", "name": "灰色西装外套", "image": "img/wardrobe/outer_02.png", "category": "outer", "subcategory": "西装", "color": "灰", "warmth": 2, "formality": 5, "seasons": ["春", "秋"], "rain_ok": false, "source": "sample"},
+    {"id": "outer_03", "name": "牛仔夹克", "image": "img/wardrobe/outer_03.png", "category": "outer", "subcategory": "夹克", "color": "牛仔蓝", "warmth": 2, "formality": 1, "seasons": ["春", "秋"], "rain_ok": false, "source": "sample"},
+    {"id": "outer_04", "name": "藏青色针织开衫", "image": "img/wardrobe/outer_04.png", "category": "outer", "subcategory": "开衫", "color": "藏青", "warmth": 2, "formality": 3, "seasons": ["春", "秋"], "rain_ok": false, "source": "sample"},
+
+    {"id": "shoes_01", "name": "白色帆布鞋", "image": "img/wardrobe/shoes_01.png", "category": "shoes", "subcategory": "帆布鞋", "color": "白", "warmth": 1, "formality": 1, "seasons": ["春", "夏", "秋"], "rain_ok": false, "source": "sample"},
+    {"id": "shoes_02", "name": "黑色切尔西靴", "image": "img/wardrobe/shoes_02.png", "category": "shoes", "subcategory": "短靴", "color": "黑", "warmth": 3, "formality": 4, "seasons": ["秋", "冬"], "rain_ok": true, "source": "sample"},
+    {"id": "shoes_03", "name": "棕色乐福鞋", "image": "img/wardrobe/shoes_03.png", "category": "shoes", "subcategory": "乐福鞋", "color": "棕", "warmth": 1, "formality": 4, "seasons": ["春", "秋"], "rain_ok": false, "source": "sample"},
+    {"id": "shoes_04", "name": "灰色运动鞋", "image": "img/wardrobe/shoes_04.png", "category": "shoes", "subcategory": "运动鞋", "color": "灰", "warmth": 1, "formality": 1, "seasons": ["春", "夏", "秋"], "rain_ok": false, "source": "sample"}
+  ]
+}

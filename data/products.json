@@ -1,0 +1,11 @@
+{
+  "_说明": "示例商品（演示用，非真实在售商品）。正式版接入淘宝联盟后，这一层替换为真实搜索结果，其他模块不用改。link 目前指向淘宝搜索页。",
+  "items": [
+    {"id": "p_01", "name": "卡其色防水风衣", "image": "img/products/p_01.png", "category": "outer", "color": "卡其", "warmth": 3, "formality": 4, "rain_ok": true, "price": 399, "shop": "示例店铺"},
+    {"id": "p_02", "name": "藏青色防水连帽外套", "image": "img/products/p_02.png", "category": "outer", "color": "藏青", "warmth": 3, "formality": 2, "rain_ok": true, "price": 329, "shop": "示例店铺"},
+    {"id": "p_03", "name": "黑色防水短靴", "image": "img/products/p_03.png", "category": "shoes", "color": "黑", "warmth": 3, "formality": 3, "rain_ok": true, "price": 289, "shop": "示例店铺"},
+    {"id": "p_04", "name": "黑色轻薄羽绒服", "image": "img/products/p_04.png", "category": "outer", "color": "黑", "warmth": 5, "formality": 3, "rain_ok": true, "price": 499, "shop": "示例店铺"},
+    {"id": "p_05", "name": "白色休闲衬衫", "image": "img/products/p_05.png", "category": "top", "color": "白", "warmth": 1, "formality": 3, "rain_ok": true, "price": 159, "shop": "示例店铺"},
+    {"id": "p_06", "name": "深灰色休闲西裤", "image": "img/products/p_06.png", "category": "bottom", "color": "深灰", "warmth": 2, "formality": 4, "rain_ok": true, "price": 219, "shop": "示例店铺"}
+  ]
+}

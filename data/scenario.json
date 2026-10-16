@@ -1,0 +1,32 @@
+{
+  "_说明": "演示场景。WEATHER_MODE=demo 时天气取自这里；日程在两种模式下都读这里。界面上按 S 键可以切换场景。",
+  "default": 0,
+  "scenarios": [
+    {
+      "name": "雨天答辩日",
+      "time": "07:30",
+      "weather": {"city": "上海", "temp": 12, "temp_high": 15, "temp_low": 10, "condition": "小雨", "rain": true, "icon": "rain"},
+      "schedule": [
+        {"time": "10:00", "title": "小组答辩", "place": "教学楼 A302"},
+        {"time": "14:00", "title": "高数课", "place": "理科楼 201"}
+      ]
+    },
+    {
+      "name": "晴天周末",
+      "time": "09:00",
+      "weather": {"city": "上海", "temp": 24, "temp_high": 27, "temp_low": 19, "condition": "晴", "rain": false, "icon": "sun"},
+      "schedule": [
+        {"time": "11:00", "title": "和朋友逛街", "place": "南京西路"}
+      ]
+    },
+    {
+      "name": "降温上课日",
+      "time": "07:45",
+      "weather": {"city": "上海", "temp": 6, "temp_high": 8, "temp_low": 3, "condition": "阴", "rain": false, "icon": "cloud"},
+      "schedule": [
+        {"time": "08:00", "title": "英语课", "place": "外语楼 105"},
+        {"time": "19:00", "title": "社团例会", "place": "学生中心"}
+      ]
+    }
+  ]
+}
