@@ -42,10 +42,11 @@ def _extract_json(text: str):
 
 
 def _post(model: str, messages: list, temperature: float) -> str:
-    body = json.dumps(
-        {"model": model, "messages": messages, "temperature": temperature},
-        ensure_ascii=False,
-    ).encode("utf-8")
+    payload = {"model": model, "messages": messages, "temperature": temperature}
+    if "aliyuncs.com" in config.LLM_BASE_URL:
+        # 百炼专有参数：关闭深度思考，否则 qwen3.x 系列会先“想”很久再回答，容易超时
+        payload["enable_thinking"] = config.LLM_ENABLE_THINKING
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(
         config.LLM_BASE_URL + "/chat/completions",
         data=body,

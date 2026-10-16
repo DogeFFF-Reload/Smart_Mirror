@@ -48,6 +48,9 @@ def _recommend(force: bool = False) -> dict:
         if not force and key in _rec_cache:
             return _rec_cache[key]
     result = recommender.recommend(sc, w)
+    # 配了 key 但这次调用失败（退回了规则结果）时不缓存，下次请求会重新调用大模型
+    if config.llm_enabled() and result.get("source") == "rules":
+        return result
     with _rec_lock:
         _rec_cache[key] = result
     return result

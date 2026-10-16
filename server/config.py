@@ -37,7 +37,9 @@ LLM_BASE_URL = get("LLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mo
 LLM_API_KEY = get("LLM_API_KEY")
 LLM_MODEL_VISION = get("LLM_MODEL_VISION", "qwen3.8-max")
 LLM_MODEL_TEXT = get("LLM_MODEL_TEXT", "qwen3.8-max")
-LLM_TIMEOUT = float(get("LLM_TIMEOUT", "30"))
+LLM_TIMEOUT = float(get("LLM_TIMEOUT", "90"))
+# 是否开启“深度思考”。开启后更慢（可能几十秒），挑搭配这种小任务不需要，默认关闭。
+LLM_ENABLE_THINKING = get("LLM_ENABLE_THINKING", "0") == "1"
 
 WEATHER_MODE = get("WEATHER_MODE", "demo").lower()
 CITY_NAME = get("CITY_NAME", "上海")
