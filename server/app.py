@@ -19,6 +19,9 @@ mimetypes.add_type("image/webp", ".webp")
 
 _rec_cache = {}
 _rec_lock = threading.Lock()
+# 同一时间只算一份推荐：run.py 启动时后台在算，页面又来请求时，让页面等它算完直接用结果，
+# 而不是再调用一次大模型（多花钱，还更慢）
+_compute_lock = threading.Lock()
 
 
 def _state() -> dict:
@@ -47,13 +50,18 @@ def _recommend(force: bool = False) -> dict:
     with _rec_lock:
         if not force and key in _rec_cache:
             return _rec_cache[key]
-    result = recommender.recommend(sc, w)
-    # 配了 key 但这次调用失败（退回了规则结果）时不缓存，下次请求会重新调用大模型
-    if config.llm_enabled() and result.get("source") == "rules":
+    with _compute_lock:
+        # 拿到锁时，可能别的线程刚算完同一份，再查一次
+        with _rec_lock:
+            if not force and key in _rec_cache:
+                return _rec_cache[key]
+        result = recommender.recommend(sc, w)
+        # 配了 key 但这次调用失败（退回了规则结果）时不缓存，下次请求会重新调用大模型
+        if config.llm_enabled() and result.get("source") == "rules":
+            return result
+        with _rec_lock:
+            _rec_cache[key] = result
         return result
-    with _rec_lock:
-        _rec_cache[key] = result
-    return result
 
 
 def _wearlog(days: int = 7) -> list:

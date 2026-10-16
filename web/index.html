@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智能穿搭镜</title>
+  <link rel="stylesheet" href="css/mirror.css">
+  <!-- 二维码库（本地文件，不走 CDN）。普通脚本，加载后提供全局函数 qrcode() -->
+  <script src="vendor/qrcode/qrcode.js"></script>
+  <!-- 页面逻辑。type="module" 让各个 js 文件可以互相 import -->
+  <script type="module" src="js/app.js"></script>
+</head>
+<body class="is-idle">
+  <!-- 摄像头画面当镜子背景（左右翻转、调暗在 CSS 里做）；没有摄像头时露出 body 的深色渐变 -->
+  <video id="camera" autoplay muted playsinline></video>
+  <div id="shade"></div>
+
+  <!-- 待机：只显示时钟 + 唤醒提示 -->
+  <section id="idle">
+    <div class="idle-time" data-clock="time">--:--</div>
+    <div class="idle-date" data-clock="date"></div>
+    <div class="idle-hint">
+      <!-- 唤醒进度环：张开手掌保持 1 秒时，从 0 走到 1（手势在阶段 4 接入） -->
+      <svg class="wake-ring" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="wake-ring-bg" cx="32" cy="32" r="28"/>
+        <circle class="wake-ring-fg" cx="32" cy="32" r="28" pathLength="1"/>
+        <text x="32" y="40" text-anchor="middle">✋</text>
+      </svg>
+      <span>张开手掌唤醒<small>（或按空格）</small></span>
+    </div>
+    <div class="idle-privacy">🔒 手势识别全部在本地完成</div>
+  </section>
+
+  <!-- 唤醒后：信息区 | 中间留给人 | 推荐区 -->
+  <main id="mirror">
+    <section id="info"></section>
+    <div id="face-space"></div>
+    <section id="rec">
+      <article id="card" class="card"><div class="card-body"></div></article>
+    </section>
+  </main>
+
+  <div id="toast" role="status"></div>
+  <div id="gesture-chip"></div>
+  <footer id="badge"></footer>
+  <aside id="debug" hidden></aside>
+</body>
+</html>

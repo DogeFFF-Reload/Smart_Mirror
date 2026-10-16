@@ -185,7 +185,7 @@ def _tags(outfit: list, ctx: dict, weather: dict) -> list:
         e = ctx["formal_event"]
         tags.append({"icon": "event", "text": f"{e['time']} {e['title']}，穿得正式些"})
     elif ctx["casual"]:
-        tags.append({"icon": "event", "text": "今天轻松一点"})
+        tags.append({"icon": "casual", "text": "今天轻松一点"})
     # 避开最近穿过的：找出昨天穿过、而这套没用的单品
     worn_yesterday = [i for i, d in ctx["days_since"].items() if d == 1]
     used = {it["id"] for it in outfit}
