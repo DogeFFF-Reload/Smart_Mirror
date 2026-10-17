@@ -91,7 +91,7 @@ function preloadImages() {
 }
 
 // ---------- 画面 ----------
-function cardNodes() {
+function currentView() {
   if (S.view === "loading") return ui.loadingView();
   if (S.view === "error") return ui.errorView(`推荐没算出来：${S.recError}`);
   const outfits = S.rec?.outfits || [];
@@ -107,7 +107,7 @@ function cardNodes() {
 }
 
 function render(dir = 0) {
-  ui.swapCard(cardNodes(), dir);
+  ui.swapView(currentView(), dir);
   renderDebug();
 }
 

@@ -11,9 +11,10 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body class="is-idle">
-  <!-- 摄像头画面当镜子背景（左右翻转、调暗在 CSS 里做）；没有摄像头时露出 body 的深色渐变 -->
+  <!-- 摄像头画面当镜子背景：全亮度、左右翻转。没有摄像头时露出 body 的深色渐变 -->
   <video id="camera" autoplay muted playsinline></video>
-  <div id="shade"></div>
+  <!-- 只在屏幕边缘和底部加一点点暗角，让文字看得清；镜子中间保持原样 -->
+  <div id="edge-shade"></div>
 
   <!-- 待机：只显示时钟 + 唤醒提示 -->
   <section id="idle">
@@ -31,13 +32,14 @@
     <div class="idle-privacy">🔒 手势识别全部在本地完成</div>
   </section>
 
-  <!-- 唤醒后：信息区 | 中间留给人 | 推荐区 -->
+  <!-- 唤醒后：四个小块贴着屏幕边缘，中间整片留给镜子
+       横屏：左上「今天」｜右侧「穿搭栏」｜底部中间「字幕」｜左下「本周穿着」
+       竖屏：上方「今天」+「本周穿着」｜底部「字幕」+「穿搭栏」（横排） -->
   <main id="mirror">
-    <section id="info"></section>
-    <div id="face-space"></div>
-    <section id="rec">
-      <article id="card" class="card"><div class="card-body"></div></article>
-    </section>
+    <section id="today" class="glass"></section>
+    <section id="rail" class="glass"><div class="rail-body"></div></section>
+    <section id="caption"></section>
+    <section id="wearlog" class="glass"></section>
   </main>
 
   <div id="toast" role="status"></div>

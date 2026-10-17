@@ -1,25 +1,34 @@
-/* 智能穿搭镜 · 界面样式
+/* 智能穿搭镜 · 界面样式（第二版：让出镜面）
  *
- * 布局思路：镜子中间要留给人脸，所以卡片只放两边。
- *   横屏：左信息 | 中间留空 | 右推荐
- *   竖屏：上信息 | 中间留空 | 下推荐
- * 尺寸大多用 vmin（屏幕短边的百分比），这样笔记本、显示器、竖屏都能等比缩放。
+ * 设计原则：
+ * 1. 镜子是主角。摄像头画面保持原本亮度，界面只贴着屏幕边缘，中间整片留给人。
+ * 2. 面板是「薄烟玻璃」：低不透明度 + 模糊背景 + 文字阴影，压在亮画面上也看得清，
+ *    但不会像黑色大方块一样挡住镜子。
+ * 3. 推荐理由像电影字幕一样出现在底部中间，好像镜子在跟你说话。
+ *
+ * 布局用一个 CSS Grid（网格）完成，横屏 / 竖屏只换「区域怎么排」：
+ *   横屏：                         竖屏：
+ *   today   .        rail          today    wearlog
+ *   .       .        rail          .        .         ← 中间留给人
+ *   wearlog caption  rail          caption  caption
+ *                                  rail     rail
+ * 尺寸大多用 vmin / vh（屏幕的百分比），笔记本、显示器、竖屏都能等比缩放。
  */
 
 :root {
-  --fg: rgba(255, 255, 255, 0.94);
-  --fg2: rgba(255, 255, 255, 0.66);
-  --fg3: rgba(255, 255, 255, 0.42);
-  --glass: rgba(16, 18, 24, 0.62);
-  --glass-strong: rgba(14, 16, 22, 0.78);
-  --line: rgba(255, 255, 255, 0.10);
-  --chip: rgba(255, 255, 255, 0.09);
-  --accent: #F4C978;      /* 暖黄：强调、确认 */
-  --ok: #86D9A2;          /* 绿：已连接、已记录 */
-  --warn: #F2A86B;        /* 橙：模型不可用 */
-  --tile: #ECEAE5;        /* 衣服底板：浅色，黑裤子黑鞋也看得清 */
-  --radius: 22px;
-  --pad: clamp(16px, 3.2vmin, 40px);
+  --ink: #F7F5F0;                         /* 主文字：暖白 */
+  --ink2: rgba(247, 245, 240, 0.80);
+  --ink3: rgba(247, 245, 240, 0.64);
+  --glass: rgba(14, 16, 20, 0.42);        /* 薄烟玻璃 */
+  --glass-line: rgba(255, 255, 255, 0.16);
+  --glass-hi: rgba(255, 255, 255, 0.07);  /* 玻璃上沿的一道高光 */
+  --mint: #A6E7CE;                        /* 主强调色：时间、当前项、已连接 */
+  --amber: #F3C97A;                       /* 缺口、示例 */
+  --coral: #F4A38A;                       /* 模型不可用 */
+  --thumb: #F2F0EB;                       /* 衣服小图的浅色底，黑裤子黑鞋也看得清 */
+  --shadow-text: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 18px rgba(0, 0, 0, 0.25);
+  --radius: 20px;
+  --pad: clamp(14px, 2.6vmin, 34px);
   --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
 
@@ -33,9 +42,11 @@ html, body {
 
 body {
   font-family: var(--font);
-  color: var(--fg);
-  /* 没有摄像头时的背景：深色渐变 */
-  background: radial-gradient(ellipse at 50% 35%, #2b303b 0%, #14161c 55%, #08090c 100%);
+  color: var(--ink);
+  /* 没有摄像头时的背景：带一点暖光的深色渐变，像没开灯的镜子 */
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 40%, #3a3f49 0%, rgba(58, 63, 73, 0) 70%),
+    linear-gradient(160deg, #23262d 0%, #121418 100%);
   -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;
@@ -48,23 +59,37 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scaleX(-1);              /* 左右翻转，像照镜子 */
-  filter: brightness(0.55) saturate(0.85);
+  transform: scaleX(-1);   /* 左右翻转，像照镜子 */
   opacity: 0;
-  transition: opacity 0.8s ease, filter 0.6s ease;
+  transition: opacity 0.8s ease, filter 0.8s ease;
 }
 body.has-camera #camera { opacity: 1; }
-body.is-idle #camera { filter: brightness(0.32) saturate(0.6); }
+/* 待机时稍微暗一点、灰一点，提示「镜子在休息」；唤醒后恢复原本亮度 */
+body.is-idle #camera { filter: brightness(0.78) saturate(0.85); }
 
-/* 两侧压暗，让卡片上的字看得清；中间保持原样给人看 */
-#shade {
+/* 边缘暗角：只压屏幕最边上的一圈和底部，中间保持原样 */
+#edge-shade {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.55) 100%);
-  transition: opacity 0.6s ease;
+  transition: opacity 0.8s ease;
 }
-body.is-idle #shade { opacity: 0; }
+@media (orientation: landscape) {
+  #edge-shade {
+    background:
+      linear-gradient(to top, rgba(0, 0, 0, 0.40) 0%, rgba(0, 0, 0, 0) 24%),
+      linear-gradient(to left, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0) 22%),
+      linear-gradient(to right, rgba(0, 0, 0, 0.20) 0%, rgba(0, 0, 0, 0) 20%);
+  }
+}
+@media (orientation: portrait) {
+  #edge-shade {
+    background:
+      linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 30%),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.26) 0%, rgba(0, 0, 0, 0) 18%);
+  }
+}
+body.is-idle #edge-shade { opacity: 0.4; }
 
 /* ---------- 待机 ---------- */
 #idle {
@@ -74,55 +99,60 @@ body.is-idle #shade { opacity: 0; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.2vmin;
-  padding-bottom: 12vh;
+  gap: 1vmin;
+  padding-bottom: 14vh;
   text-align: center;
+  text-shadow: var(--shadow-text);
   transition: opacity 0.5s ease, transform 0.5s ease;
 }
 body:not(.is-idle) #idle {
   opacity: 0;
-  transform: translateY(-3vh);
+  transform: scale(0.96);
   pointer-events: none;
 }
 .idle-time {
-  font-size: clamp(64px, 17vmin, 220px);
+  font-size: clamp(60px, 15vmin, 200px);
   font-weight: 200;
   letter-spacing: 0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.idle-date {
-  font-size: clamp(16px, 3vmin, 34px);
-  color: var(--fg2);
-}
+.idle-date { font-size: clamp(15px, 2.8vmin, 32px); color: var(--ink2); }
 .idle-hint {
-  margin-top: 6vmin;
+  margin-top: 5vmin;
   display: flex;
   align-items: center;
-  gap: 2vmin;
-  font-size: clamp(16px, 3vmin, 32px);
-  color: var(--fg2);
-  animation: breathe 3.2s ease-in-out infinite;
+  gap: 1.8vmin;
+  padding: 0.5em 1.3em 0.5em 0.6em;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-line);
+  font-size: clamp(15px, 2.6vmin, 28px);
+  color: var(--ink);
+  text-shadow: none;
 }
-.idle-hint small { font-size: 0.75em; color: var(--fg3); margin-left: 0.3em; }
+.idle-hint small { font-size: 0.75em; color: var(--ink3); margin-left: 0.3em; }
+.idle-hint span { animation: breathe 3.2s ease-in-out infinite; }
 .idle-privacy {
   position: fixed;
   bottom: var(--pad);
   left: 0;
   right: 0;
-  font-size: clamp(12px, 1.7vmin, 18px);
-  color: var(--fg3);
+  font-size: clamp(12px, 1.6vmin, 17px);
+  color: var(--ink2);
 }
 @keyframes breathe {
-  0%, 100% { opacity: 0.55; }
+  0%, 100% { opacity: 0.6; }
   50% { opacity: 1; }
 }
 
-.wake-ring { width: clamp(44px, 8vmin, 84px); height: auto; overflow: visible; }
+.wake-ring { width: clamp(40px, 7vmin, 76px); height: auto; overflow: visible; flex: none; }
 .wake-ring circle { fill: none; stroke-width: 3; }
-.wake-ring-bg { stroke: rgba(255,255,255,0.18); }
+.wake-ring-bg { stroke: rgba(255, 255, 255, 0.22); }
 .wake-ring-fg {
-  stroke: var(--accent);
+  stroke: var(--mint);
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: calc(1 - var(--wake, 0));
@@ -132,316 +162,366 @@ body:not(.is-idle) #idle {
 }
 .wake-ring text { font-size: 26px; fill: #fff; }
 
-/* ---------- 唤醒后的三栏 / 三行布局 ---------- */
+/* ---------- 唤醒后的网格布局 ---------- */
 #mirror {
   position: fixed;
   inset: 0;
   display: grid;
   padding: var(--pad);
+  /* 底部多留一点给右下角的状态徽标 */
+  padding-bottom: calc(var(--pad) + 14px);
   gap: var(--pad);
-  transition: opacity 0.5s ease;
 }
-body.is-idle #mirror { opacity: 0; pointer-events: none; }
-body.is-idle #mirror #info,
-body.is-idle #mirror #rec { transform: translateY(2vh); }
-#info, #rec { transition: transform 0.6s cubic-bezier(.2,.8,.2,1); min-height: 0; min-width: 0; }
+#mirror > section { min-width: 0; min-height: 0; }
 
-/* 横屏 */
 @media (orientation: landscape) {
-  #mirror { grid-template-columns: minmax(280px, 26vw) 1fr minmax(360px, 34vw); }
-  #info { display: flex; flex-direction: column; gap: 2.4vmin; }
-  #info .wearlog { margin-top: auto; }
-  #rec { display: flex; align-items: center; }
-}
-
-/* 竖屏 */
-@media (orientation: portrait) {
-  #mirror { grid-template-rows: auto 1fr auto; }
-  #info {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas: "clock clock" "weather schedule" "wearlog wearlog";
-    gap: 2vmin 3vmin;
+  #mirror {
+    grid-template-columns: clamp(220px, 21vw, 320px) minmax(0, 1fr) clamp(236px, 21vw, 330px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "today   .       rail"
+      ".       .       rail"
+      "wearlog caption rail";
   }
-  #info .clock { grid-area: clock; }
-  #info .weather { grid-area: weather; }
-  #info .schedule { grid-area: schedule; }
-  #info .wearlog { grid-area: wearlog; }
-  #face-space { min-height: 10vh; }
-  /* 竖屏宽度够、高度要省着用：小图限制大小，把中间留给人脸 */
-  #info .wearlog .days { grid-template-columns: repeat(7, minmax(0, 6vh)); justify-content: space-between; }
-  .product { grid-template-columns: minmax(0, 20vh) minmax(0, 1fr); }
+  #rail { align-self: start; max-height: 100%; }
+  #wearlog { align-self: end; }
 }
 
-/* ---------- 通用玻璃面板 ---------- */
-.panel {
+@media (orientation: portrait) {
+  #mirror {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "today   wearlog"
+      ".       ."
+      "caption caption"
+      "rail    rail";
+  }
+  #wearlog { align-self: start; }
+}
+
+#today   { grid-area: today; }
+#rail    { grid-area: rail; }
+#caption { grid-area: caption; align-self: end; }
+#wearlog { grid-area: wearlog; }
+
+/* 唤醒 / 待机时，四个小块从各自的边缘滑进来、滑出去 */
+#today, #rail, #caption, #wearlog {
+  transition: opacity 0.55s ease, transform 0.7s cubic-bezier(.2, .8, .2, 1);
+}
+body.is-idle #mirror > section { opacity: 0; pointer-events: none; }
+@media (orientation: landscape) {
+  body.is-idle #today, body.is-idle #wearlog { transform: translateX(-24px); }
+  body.is-idle #rail { transform: translateX(24px); }
+}
+@media (orientation: portrait) {
+  body.is-idle #today, body.is-idle #wearlog { transform: translateY(-20px); }
+  body.is-idle #rail { transform: translateY(20px); }
+}
+body.is-idle #caption { transform: translateY(16px); }
+/* 各块错开一点点出场，看起来更自然 */
+body:not(.is-idle) #rail { transition-delay: 0.08s; }
+body:not(.is-idle) #caption { transition-delay: 0.18s; }
+body:not(.is-idle) #wearlog { transition-delay: 0.12s; }
+
+/* ---------- 薄烟玻璃 ---------- */
+.glass {
   background: var(--glass);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--line);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid var(--glass-line);
   border-radius: var(--radius);
-  padding: clamp(12px, 2.2vmin, 24px);
-}
-.panel-title {
-  font-size: clamp(12px, 1.7vmin, 17px);
-  color: var(--fg3);
-  letter-spacing: 0.08em;
-  margin-bottom: 1.2vmin;
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 10px 30px rgba(0, 0, 0, 0.18);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-/* ---------- 信息区 ---------- */
-.clock .greet { font-size: clamp(14px, 2.2vmin, 24px); color: var(--fg2); }
-.clock .time {
-  font-size: clamp(44px, 9vmin, 110px);
+.label {
+  font-size: clamp(11px, 1.5vmin, 15px);
+  color: var(--ink3);
+  letter-spacing: 0.1em;
+}
+
+/* ---------- 左上：今天（时间、天气、日程合在一块） ---------- */
+#today { padding: clamp(12px, 2vmin, 22px); }
+.today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1vmin; }
+.today-time {
+  font-size: clamp(38px, 7.6vmin, 92px);
   font-weight: 200;
-  line-height: 1.05;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.clock .date { font-size: clamp(13px, 2vmin, 22px); color: var(--fg2); }
+.today-greet { font-size: clamp(12px, 1.7vmin, 18px); color: var(--ink2); }
+.today-date { font-size: clamp(12px, 1.7vmin, 18px); color: var(--ink2); margin-top: 0.5vmin; }
 
-.weather { display: flex; align-items: center; gap: 2vmin; }
-.weather svg { width: clamp(44px, 8vmin, 92px); height: auto; flex: none; color: var(--fg); }
-.weather .temp { font-size: clamp(32px, 6vmin, 72px); font-weight: 300; line-height: 1; }
-.weather .cond { font-size: clamp(14px, 2.2vmin, 24px); }
-.weather .range { font-size: clamp(12px, 1.8vmin, 19px); color: var(--fg2); }
+.today-weather {
+  display: flex;
+  align-items: center;
+  gap: 1.4vmin;
+  margin-top: 1.6vmin;
+  padding-top: 1.6vmin;
+  border-top: 1px solid var(--glass-line);
+}
+.today-weather svg { width: clamp(30px, 5vmin, 56px); height: auto; flex: none; }
+.today-weather .temp { font-size: clamp(26px, 4.6vmin, 54px); font-weight: 300; line-height: 1; }
+.today-weather .cond { font-size: clamp(13px, 1.9vmin, 20px); }
+.today-weather .range { font-size: clamp(11px, 1.6vmin, 16px); color: var(--ink2); }
 
-.schedule ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1vmin; }
-.schedule li { display: grid; grid-template-columns: auto 1fr; gap: 0 1.6vmin; align-items: baseline; }
-.schedule .t { font-size: clamp(14px, 2.2vmin, 24px); font-variant-numeric: tabular-nums; color: var(--accent); }
-.schedule .title { font-size: clamp(14px, 2.2vmin, 24px); }
-.schedule .place { grid-column: 2; font-size: clamp(11px, 1.6vmin, 17px); color: var(--fg3); }
-.schedule .empty { color: var(--fg3); }
+.today-events {
+  list-style: none;
+  margin: 1.6vmin 0 0;
+  padding: 1.6vmin 0 0;
+  border-top: 1px solid var(--glass-line);
+  display: grid;
+  gap: 0.9vmin;
+}
+.today-events li { display: grid; grid-template-columns: auto 1fr; gap: 0 1.2vmin; align-items: baseline; }
+.today-events .t { font-size: clamp(13px, 1.9vmin, 20px); color: var(--mint); font-variant-numeric: tabular-nums; }
+.today-events .title { font-size: clamp(13px, 1.9vmin, 20px); }
+.today-events .place { grid-column: 2; font-size: clamp(11px, 1.4vmin, 15px); color: var(--ink3); }
+.today-events .empty { color: var(--ink3); font-size: clamp(12px, 1.7vmin, 17px); }
 
-/* 本周穿着记录：7 天，每天一个 2×2 小拼图 */
-.wearlog .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.8vmin; }
-.wearlog .day { display: flex; flex-direction: column; align-items: center; gap: 0.6vmin; min-width: 0; }
-.wearlog .day-label { font-size: clamp(10px, 1.4vmin, 15px); color: var(--fg3); white-space: nowrap; }
-.wearlog .day.today .day-label { color: var(--accent); }
-.wearlog .mini {
+/* ---------- 左下：本周穿着（7 个小方块） ---------- */
+#wearlog { padding: clamp(10px, 1.6vmin, 18px) clamp(12px, 1.8vmin, 20px); }
+#wearlog .label { margin-bottom: 1vmin; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(4px, 0.8vmin, 10px); }
+.day { display: flex; flex-direction: column; align-items: center; gap: 0.5vmin; min-width: 0; }
+.day-label { font-size: clamp(10px, 1.3vmin, 14px); color: var(--ink3); white-space: nowrap; }
+.day.today .day-label { color: var(--mint); }
+.mini {
   width: 100%;
+  max-width: 8vh;
   aspect-ratio: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1px;
   padding: 2px;
-  border-radius: 8px;
-  background: rgba(236, 234, 229, 0.92);
+  border-radius: 9px;
+  background: var(--thumb);
   overflow: hidden;
 }
-.wearlog .mini img { width: 100%; height: 100%; object-fit: contain; }
-.wearlog .mini.empty {
+.mini img { width: 100%; height: 100%; object-fit: contain; }
+.mini.empty {
   display: flex;
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px dashed rgba(255,255,255,0.16);
-  color: var(--fg3);
-  font-size: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  color: var(--ink3);
+  font-size: 11px;
 }
-.wearlog .day.today .mini:not(.empty) { box-shadow: 0 0 0 2px var(--accent); }
-.wearlog .day.just-added .mini { animation: pop 0.6s cubic-bezier(.2,.8,.2,1.4); }
-@keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.day.today .mini:not(.empty) { box-shadow: 0 0 0 2px var(--mint); }
+.day.just-added .mini { animation: pop 0.6s cubic-bezier(.2, .8, .2, 1.4); }
+@keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
-/* ---------- 推荐卡 ---------- */
-.card {
-  width: 100%;
-  max-height: 100%;
-  background: var(--glass-strong);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--line);
-  border-radius: calc(var(--radius) + 4px);
-  padding: clamp(14px, 2.6vmin, 30px);
+/* ---------- 右侧：穿搭栏 ---------- */
+#rail {
+  padding: clamp(12px, 2vmin, 22px);
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.35);
 }
-.card-body { display: flex; flex-direction: column; gap: clamp(10px, 1.8vmin, 20px); }
+.rail-body { display: flex; flex-direction: column; gap: clamp(8px, 1.5vmin, 16px); }
 
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
-.card-title { font-size: clamp(18px, 3vmin, 34px); font-weight: 500; }
-.card-sub { font-size: clamp(12px, 1.7vmin, 17px); color: var(--fg3); margin-top: 0.3em; }
+.rail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1vmin; }
+.rail-title { font-size: clamp(16px, 2.5vmin, 28px); font-weight: 500; line-height: 1.25; }
+.rail-sub { font-size: clamp(11px, 1.5vmin, 15px); color: var(--ink3); margin-top: 0.25em; }
+.rail-sub.ok { color: var(--mint); }
 
-.dots { display: flex; align-items: center; gap: 8px; flex: none; }
-.dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.25); transition: all 0.3s ease; }
-.dots i.on { width: 22px; border-radius: 4px; background: var(--fg); }
-.dots .count { font-size: clamp(12px, 1.7vmin, 17px); color: var(--fg2); margin-left: 4px; font-variant-numeric: tabular-nums; }
-
-/* 衣服拼图：外套 / 上衣 / 裤子 / 鞋，2×2。高度受屏幕高度限制，矮屏也放得下 */
-.collage {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(6px, 1.2vmin, 14px);
-  width: min(100%, 56vh);
-  margin: 0 auto;
+/* 1/3 计数：两边的小箭头提示「可以左右换」 */
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  flex: none;
+  font-size: clamp(12px, 1.6vmin, 16px);
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
 }
-@media (orientation: portrait) {
-  .collage { grid-template-columns: repeat(4, 1fr); width: 100%; }
+.pager i {
+  font-style: normal;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--glass-line);
+  color: var(--ink2);
 }
-.tile {
-  margin: 0;
-  min-width: 0;
-  position: relative;
-  background: var(--tile);
-  border-radius: 16px;
-  overflow: hidden;
+
+/* 衣服清单：外套 / 上衣 / 裤子 / 鞋，一行一件 */
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(6px, 1.1vmin, 12px); }
+.item { display: flex; align-items: center; gap: clamp(10px, 1.6vmin, 16px); min-width: 0; }
+.thumb {
+  width: clamp(54px, 9.6vh, 104px);
   aspect-ratio: 1;
-  display: flex;
-  flex-direction: column;
-}
-.tile img { flex: 1; min-height: 0; width: 100%; object-fit: contain; padding: 6% 6% 0; }
-.tile figcaption {
-  font-size: clamp(11px, 1.6vmin, 16px);
-  color: #2a2a2a;
-  text-align: center;
-  padding: 0.3em 0.4em 0.55em;
-  white-space: nowrap;
+  flex: none;
+  border-radius: 14px;
+  background: var(--thumb);
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tile .ph {   /* 图片缺失时的占位：用衣服颜色画一块 */
-  flex: 1;
-  margin: 10% 10% 0;
-  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(11px, 1.6vmin, 16px);
-  color: rgba(0,0,0,0.45);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
 }
-.tile.none {
-  background: transparent;
-  border: 1px dashed rgba(255,255,255,0.2);
+.thumb img { width: 100%; height: 100%; object-fit: contain; padding: 7%; }
+.thumb .ph {   /* 图片缺失时的占位：用衣服颜色画一块，写上名字 */
+  width: 78%;
+  height: 78%;
+  border-radius: 10px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--fg3);
-  font-size: clamp(12px, 1.8vmin, 18px);
   text-align: center;
-  padding: 1em;
-  white-space: pre-line;   /* 让文字里的换行生效 */
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.5);
+  padding: 4px;
 }
+.thumb.none {
+  background: transparent;
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+  font-size: clamp(18px, 3vmin, 30px);
+}
+.item-text { min-width: 0; }
+.item-name { font-size: clamp(14px, 2vmin, 21px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-cat { font-size: clamp(11px, 1.4vmin, 15px); color: var(--ink3); margin-top: 0.15em; }
 
-.tags { display: flex; flex-wrap: wrap; gap: 0.9vmin; }
-.tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.4em 0.85em;
-  border-radius: 999px;
-  background: var(--chip);
-  border: 1px solid var(--line);
-  font-size: clamp(12px, 1.8vmin, 19px);
-  white-space: nowrap;
+.rail-foot {
+  padding-top: clamp(8px, 1.3vmin, 14px);
+  border-top: 1px solid var(--glass-line);
+  font-size: clamp(12px, 1.7vmin, 18px);
+  color: var(--ink2);
+  display: grid;
+  gap: 0.3em;
 }
-
-.reason {
-  font-size: clamp(15px, 2.3vmin, 25px);
-  line-height: 1.5;
-  color: var(--fg);
-}
-.reason .ai {
-  display: inline-block;
-  vertical-align: 0.15em;
-  margin-left: 0.5em;
-  padding: 0.05em 0.5em;
-  border-radius: 6px;
-  font-size: 0.55em;
-  color: var(--fg2);
-  border: 1px solid var(--line);
-}
-
-.hint {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.6vmin 2vmin;
-  padding-top: clamp(8px, 1.4vmin, 16px);
-  border-top: 1px solid var(--line);
-  font-size: clamp(13px, 2vmin, 21px);
-  color: var(--fg2);
-}
-.hint kbd {
-  font-family: var(--font);
-  font-size: 0.78em;
-  color: var(--fg3);
-}
-
-.stamp {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  font-size: clamp(12px, 1.7vmin, 17px);
-  color: var(--ok);
-}
+.rail-foot kbd { font-family: var(--font); font-size: 0.8em; color: var(--ink3); }
 
 /* 加载中 */
-.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; min-height: 30vh; color: var(--fg2); }
+.loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vmin; min-height: 26vh; color: var(--ink2); text-align: center; }
 .spinner {
-  width: 36px; height: 36px; border-radius: 50%;
-  border: 3px solid rgba(255,255,255,0.15);
-  border-top-color: var(--accent);
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--mint);
   animation: spin 0.9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---------- 缺口推荐卡 ---------- */
-.gap-badge, .sample-badge {
+/* ---------- 底部中间：字幕（标签 + 一句理由） ---------- */
+#caption {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(6px, 1.2vmin, 14px);
+  padding: 0 2vmin;
+}
+.caption-body { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.2vmin, 14px); }
+.tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8vmin; }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.32em 0.85em;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-line);
+  font-size: clamp(12px, 1.7vmin, 18px);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.say {
+  max-width: 34em;
+  font-size: clamp(17px, 3vmin, 34px);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 24px rgba(0, 0, 0, 0.45);
+  text-wrap: balance;
+}
+.say .ai {
+  display: inline-block;
+  vertical-align: 0.25em;
+  margin-left: 0.5em;
+  padding: 0.05em 0.45em;
+  border-radius: 6px;
+  font-size: 0.42em;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  color: var(--ink2);
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  text-shadow: none;
+}
+.say-sub { font-size: clamp(13px, 2vmin, 21px); color: var(--ink2); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.say.warn::before { content: "● "; color: var(--amber); font-size: 0.6em; vertical-align: 0.25em; }   /* 缺口：前面一个琥珀色小圆点，文字保持白色（压在浅色衣服上也看得清） */
+
+/* ---------- 缺口卡（替换穿搭栏的内容） ---------- */
+.chip {
   display: inline-block;
   padding: 0.15em 0.6em;
   border-radius: 6px;
-  font-size: clamp(11px, 1.5vmin, 15px);
-  letter-spacing: 0.05em;
+  font-size: clamp(11px, 1.4vmin, 14px);
+  letter-spacing: 0.06em;
 }
-.gap-badge { background: rgba(244, 201, 120, 0.16); color: var(--accent); }
-.sample-badge { background: rgba(255,255,255,0.12); color: var(--fg2); }
-.gap-headline { font-size: clamp(20px, 3.4vmin, 38px); font-weight: 500; line-height: 1.3; }
-.gap-why { font-size: clamp(13px, 1.9vmin, 20px); color: var(--fg2); }
+.chip.amber { background: rgba(243, 201, 122, 0.18); color: var(--amber); }
+.chip.plain { background: rgba(255, 255, 255, 0.12); color: var(--ink2); }
 
-/* minmax(0, 1fr)：不让 800px 宽的商品图把格子撑大、压住右边的文字 */
-.product { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(10px, 1.8vmin, 20px); align-items: stretch; }
-.product .tile { position: relative; }
-.product .tile .sample-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.55); color: #fff; }
-.product-info { display: flex; flex-direction: column; gap: 0.8vmin; min-width: 0; }
-.product-name { font-size: clamp(15px, 2.3vmin, 24px); }
-.product-price { font-size: clamp(20px, 3.4vmin, 36px); color: var(--accent); font-weight: 500; }
-.product-price small { font-size: 0.5em; color: var(--fg3); margin-left: 0.4em; font-weight: 400; }
-.qr { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 0.6vmin; }
+.product { display: flex; gap: clamp(10px, 1.6vmin, 16px); align-items: center; }
+.product .thumb { width: clamp(70px, 13vh, 130px); }
+.product-name { font-size: clamp(14px, 2vmin, 21px); }
+.product-price { font-size: clamp(20px, 3.4vmin, 36px); color: var(--amber); font-weight: 500; line-height: 1.2; }
+.product-shop { font-size: clamp(11px, 1.4vmin, 15px); color: var(--ink3); }
+
+.qr { display: flex; align-items: center; gap: clamp(10px, 1.6vmin, 16px); }
 .qr-box {
-  width: clamp(72px, 13vmin, 150px);
+  width: clamp(70px, 13vh, 130px);
   aspect-ratio: 1;
   background: #fff;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 6px;
   flex: none;
 }
 .qr-box svg { width: 100%; height: 100%; display: block; }
 .qr-box.missing { display: flex; align-items: center; justify-content: center; color: #888; font-size: 11px; text-align: center; }
-.qr-text { font-size: clamp(11px, 1.5vmin, 15px); color: var(--fg3); line-height: 1.5; }
+.qr-text { font-size: clamp(12px, 1.6vmin, 16px); color: var(--ink2); line-height: 1.55; }
 
-.matches-title { font-size: clamp(13px, 1.9vmin, 20px); color: var(--fg2); }
-.matches-title b { color: var(--fg); font-weight: 500; }
-.matches { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(34px, 6vmin, 64px), 1fr)); gap: 6px; margin-top: 0.8vmin; }
-.matches img {
+.matches-title { font-size: clamp(12px, 1.7vmin, 17px); color: var(--ink2); }
+.matches-title b { color: var(--ink); font-weight: 500; }
+.matches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 0.8vmin; }
+.matches img, .matches .ph {
   width: 100%;
   aspect-ratio: 1;
   object-fit: contain;
-  background: var(--tile);
+  background: var(--thumb);
   border-radius: 8px;
   padding: 3px;
+  display: block;
+}
+
+/* ---------- 竖屏：穿搭栏横过来，四件衣服排成一行 ---------- */
+@media (orientation: portrait) {
+  .items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .item { flex-direction: column; text-align: center; gap: 0.8vmin; }
+  .thumb { width: 100%; max-width: 15vh; }
+  .item-name { white-space: normal; }
+  .gap-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2vmin; align-items: start; }
+  .matches { grid-template-columns: repeat(10, minmax(0, 1fr)); }   /* 竖屏够宽，10 件排一行，省高度 */
+  .rail-foot { grid-auto-flow: column; justify-content: space-between; }
 }
 
 /* ---------- 浮层：提示、手势、徽标、调试 ---------- */
 #toast {
   position: fixed;
   left: 50%;
-  top: calc(var(--pad) + 1vh);
-  transform: translate(-50%, -20px);
-  padding: 0.8em 1.4em;
+  top: var(--pad);
+  transform: translate(-50%, -16px);
+  padding: 0.7em 1.4em;
   border-radius: 999px;
-  background: rgba(20, 22, 28, 0.85);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--line);
-  font-size: clamp(14px, 2.2vmin, 24px);
+  background: rgba(16, 18, 22, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-line);
+  font-size: clamp(14px, 2.1vmin, 22px);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s ease, transform 0.3s ease;
@@ -449,47 +529,42 @@ body.is-idle #mirror #rec { transform: translateY(2vh); }
   white-space: nowrap;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-#toast.ok { color: var(--ok); }
+#toast.ok { color: var(--mint); }
 
+/* 当前识别到的手势：放在中间上方（横屏）/ 中间（竖屏），不压任何面板 */
 #gesture-chip {
   position: fixed;
-  top: var(--pad);
-  right: var(--pad);
-  padding: 0.35em 0.9em;
+  left: 50%;
+  top: calc(var(--pad) + 3.4em);
+  transform: translateX(-50%);
+  padding: 0.3em 0.9em;
   border-radius: 999px;
-  background: rgba(0,0,0,0.45);
-  border: 1px solid var(--line);
-  font-size: clamp(12px, 1.6vmin, 16px);
-  color: var(--fg2);
+  background: rgba(16, 18, 22, 0.45);
+  border: 1px solid var(--glass-line);
+  font-size: clamp(12px, 1.5vmin, 15px);
+  color: var(--ink2);
   opacity: 0;
   transition: opacity 0.3s ease;
   z-index: 15;
 }
 #gesture-chip.show { opacity: 1; }
-@media (orientation: landscape) {
-  /* 横屏时推荐卡在右边，手势提示挪到中间上方，免得压住卡片 */
-  #gesture-chip { right: 50%; transform: translateX(50%); }
-}
 
 #badge {
   position: fixed;
   right: var(--pad);
-  bottom: calc(var(--pad) * 0.4);
+  bottom: 6px;
   display: flex;
-  gap: 1vmin;
-  font-size: clamp(11px, 1.5vmin, 15px);
-  color: var(--fg3);
+  gap: 1.2vmin;
+  font-size: clamp(10px, 1.3vmin, 13px);
+  color: var(--ink2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   z-index: 10;
 }
 #badge span { display: inline-flex; align-items: center; gap: 0.45em; }
-#badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fg3); }
-#badge .live .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-#badge .warn { color: var(--warn); }
-#badge .warn .dot { background: var(--warn); }
-@media (orientation: landscape) {
-  body:not(.is-idle) #badge { bottom: calc(var(--pad) * 0.25); }
-}
-body.is-idle #badge { opacity: 0.6; }
+#badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink3); }
+#badge .live .dot { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+#badge .warn { color: var(--coral); }
+#badge .warn .dot { background: var(--coral); }
 
 #debug {
   position: fixed;
@@ -501,18 +576,18 @@ body.is-idle #badge { opacity: 0.6; }
   overflow: auto;
   padding: 18px 22px;
   border-radius: 16px;
-  background: rgba(8, 10, 14, 0.92);
-  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(8, 10, 14, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   font: 13px/1.7 ui-monospace, "Cascadia Mono", Menlo, Consolas, var(--font);
   z-index: 30;
   user-select: text;
 }
-#debug h3 { margin: 0 0 8px; font: 600 14px var(--font); color: var(--accent); }
+#debug h3 { margin: 0 0 8px; font: 600 14px var(--font); color: var(--mint); }
 #debug dl { display: grid; grid-template-columns: 9em 1fr; gap: 2px 12px; margin: 0; }
-#debug dt { color: var(--fg3); }
+#debug dt { color: var(--ink3); }
 #debug dd { margin: 0; word-break: break-all; }
-#debug .err { color: var(--warn); }
-#debug .keys { margin-top: 12px; color: var(--fg3); font-family: var(--font); }
+#debug .err { color: var(--coral); }
+#debug .keys { margin-top: 12px; color: var(--ink3); font-family: var(--font); }
 
 /* 系统设置了「减少动态效果」时，关掉大部分动画 */
 @media (prefers-reduced-motion: reduce) {

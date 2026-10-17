@@ -1,5 +1,8 @@
 // 界面绘制：只负责「把数据画出来」，不管流程。流程（按键、切换状态）在 app.js。
 //
+// 界面分四块（见 index.html）：#today 今天、#rail 穿搭栏、#caption 字幕、#wearlog 本周穿着。
+// 推荐 / 缺口 / 加载中这些「视图」都返回 { rail, caption } 两部分，切换时一起换。
+//
 // 所有文字都用 textContent 写入（h() 函数里），不拼 HTML 字符串。
 // 原因：理由是大模型写的，万一里面有 <script> 之类的字符，也只会当普通文字显示。
 
@@ -47,13 +50,17 @@ function sortByCategory(ids) {
 }
 
 // 图片加载失败时，换成「衣服颜色的色块 + 名称」占位，不留破图标
-function itemImage(item, className = "") {
-  const img = h("img", { src: item.image, alt: item.name, class: className, draggable: "false" });
+function itemImage(item) {
+  const img = h("img", { src: item.image, alt: item.name, draggable: "false" });
   img.addEventListener("error", () => {
     const ph = h("div", { class: "ph", style: `background:${colors[item.color]?.hex || "#bbb"}` }, item.name);
     img.replaceWith(ph);
   }, { once: true });
   return img;
+}
+
+function thumb(item) {
+  return h("div", { class: "thumb" }, itemImage(item));
 }
 
 // 预加载图片：挥手换一套时图片已经在缓存里，不会一张张蹦出来
@@ -88,7 +95,7 @@ export function renderClock(now) {
   document.querySelectorAll('[data-clock="greet"]').forEach((el) => { el.textContent = greeting(now); });
 }
 
-// ---------- 信息区：时钟、天气、日程、本周穿着 ----------
+// ---------- 今天：时间、天气、日程 ----------
 
 const WEATHER_SVG = {
   sun: '<circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M11.3 36.7l3.5-3.5M33.2 14.8l3.5-3.5"/>',
@@ -112,35 +119,33 @@ function weatherIcon(name) {
 
 export function renderInfo(state, wearEntries, justAddedDate) {
   const w = state.weather || {};
-  const schedule = state.scenario?.schedule || [];
-  const info = $("#info");
-  info.replaceChildren(
-    h("div", { class: "clock" },
-      h("div", { class: "greet", "data-clock": "greet" }),
-      h("div", { class: "time", "data-clock": "time" }),
-      h("div", { class: "date", "data-clock": "date" }),
+  const events = state.scenario?.schedule || [];
+  $("#today").replaceChildren(
+    h("div", { class: "today-head" },
+      h("div", { class: "today-time", "data-clock": "time" }),
+      h("div", { class: "today-greet", "data-clock": "greet" }),
     ),
-    h("div", { class: "weather panel" },
+    h("div", { class: "today-date", "data-clock": "date" }),
+    h("div", { class: "today-weather" },
       weatherIcon(w.icon),
+      h("div", { class: "temp" }, `${w.temp ?? "--"}°`),
       h("div", {},
-        h("div", { class: "temp" }, `${w.temp ?? "--"}°`),
         h("div", { class: "cond" }, `${w.city || ""} ${w.condition || ""}`.trim()),
         h("div", { class: "range" }, `${w.temp_low ?? "--"}° / ${w.temp_high ?? "--"}°`),
       ),
     ),
-    h("div", { class: "schedule panel" },
-      h("div", { class: "panel-title" }, "今天的日程"),
-      schedule.length
-        ? h("ul", {}, schedule.map((e) => h("li", {},
-            h("span", { class: "t" }, e.time),
-            h("span", { class: "title" }, e.title),
-            e.place ? h("span", { class: "place" }, e.place) : null,
-          )))
-        : h("div", { class: "empty" }, "今天没有安排"),
-    ),
-    renderWearlog(state.today, wearEntries, justAddedDate),
+    events.length
+      ? h("ul", { class: "today-events" }, events.map((e) => h("li", {},
+          h("span", { class: "t" }, e.time),
+          h("span", { class: "title" }, e.title),
+          e.place ? h("span", { class: "place" }, e.place) : null,
+        )))
+      : h("ul", { class: "today-events" }, h("li", { class: "empty" }, "今天没有安排")),
   );
+  renderWearlog(state.today, wearEntries, justAddedDate);
 }
+
+// ---------- 本周穿着 ----------
 
 function renderWearlog(todayIso, entries, justAddedDate) {
   const byDate = Object.fromEntries((entries || []).map((e) => [e.date, e]));
@@ -162,107 +167,128 @@ function renderWearlog(todayIso, entries, justAddedDate) {
       h("div", { class: "day-label" }, label),
     ));
   }
-  return h("div", { class: "wearlog panel" },
-    h("div", { class: "panel-title" }, "本周穿着记录"),
+  $("#wearlog").replaceChildren(
+    h("div", { class: "label" }, "本周穿着"),
     h("div", { class: "days" }, days),
   );
 }
 
-// ---------- 推荐卡 ----------
+// ---------- 视图：推荐 ----------
 
-function tile(item) {
-  return h("figure", { class: "tile" }, itemImage(item), h("figcaption", {}, item.name));
-}
-
-function dots(index, total) {
-  const wrap = h("div", { class: "dots" });
-  for (let i = 0; i < total; i++) wrap.append(h("i", { class: i === index ? "on" : "" }));
-  wrap.append(h("span", { class: "count" }, `${index + 1}/${total}`));
-  return wrap;
+function pager(index, total) {
+  return h("div", { class: "pager" }, h("i", {}, "‹"), `${index + 1}/${total}`, h("i", {}, "›"));
 }
 
 export function outfitView(outfit, index, total, { confirmed, temp } = {}) {
   const ids = sortByCategory(outfit.items).filter((id) => wardrobe[id]);
-  const tiles = ids.map((id) => tile(wardrobe[id]));
-  // 天热不需要外套时，第 4 格写明原因，而不是空着
+  const rows = ids.map((id) => {
+    const it = wardrobe[id];
+    return h("li", { class: "item" },
+      thumb(it),
+      h("div", { class: "item-text" },
+        h("div", { class: "item-name" }, it.name),
+        h("div", { class: "item-cat" }, CATEGORY_NAME[it.category] || ""),
+      ));
+  });
+  // 天热不需要外套时，第一行写明原因，而不是少一行让人疑惑
   if (!ids.some((id) => wardrobe[id].category === "outer")) {
-    tiles.unshift(h("figure", { class: "tile none" }, temp >= 20 ? `☀ ${temp}°C\n今天不用穿外套` : "今天不用穿外套"));
+    rows.unshift(h("li", { class: "item" },
+      h("div", { class: "thumb none" }, "☀"),
+      h("div", { class: "item-text" },
+        h("div", { class: "item-name" }, "不用穿外套"),
+        h("div", { class: "item-cat" }, temp != null ? `${temp}°C，穿上衣就够了` : "外套"),
+      )));
   }
-  return [
-    h("div", { class: "card-head" },
+  const rail = [
+    h("div", { class: "rail-head" },
       h("div", {},
-        h("div", { class: "card-title" }, index === 0 ? "今天穿这套" : "也可以这样穿"),
+        h("div", { class: "rail-title" }, index === 0 ? "今天穿这套" : "也可以这样穿"),
         confirmed
-          ? h("div", { class: "stamp" }, "✓ 已记录为今天的穿搭")
-          : h("div", { class: "card-sub" }, "只从你的衣柜里搭配"),
+          ? h("div", { class: "rail-sub ok" }, "✓ 已记录为今天的穿搭")
+          : h("div", { class: "rail-sub" }, "只从你的衣柜里搭配"),
       ),
-      dots(index, total),
+      total > 1 ? pager(index, total) : null,
     ),
-    h("div", { class: "collage" }, tiles),
-    h("div", { class: "tags" }, (outfit.tags || []).map((t) =>
-      h("span", { class: "tag" }, h("span", {}, TAG_ICON[t.icon] || "•"), t.text))),
-    h("div", { class: "reason" }, outfit.reason,
-      outfit.reason_source === "llm" ? h("span", { class: "ai", title: "这句理由由大模型生成" }, "AI") : null),
-    h("div", { class: "hint" },
+    h("ul", { class: "items" }, rows),
+    h("div", { class: "rail-foot" },
       h("span", {}, "👋 挥手换一套 · 👍 就穿这套"),
       h("kbd", {}, "← → 换一套 · Enter 确认"),
     ),
   ];
+  const caption = [
+    h("div", { class: "tags" }, (outfit.tags || []).map((t) =>
+      h("span", { class: "tag" }, h("span", {}, TAG_ICON[t.icon] || "•"), t.text))),
+    h("div", { class: "say" }, outfit.reason,
+      outfit.reason_source === "llm" ? h("span", { class: "ai", title: "这句理由由大模型生成" }, "AI") : null),
+  ];
+  return { rail, caption };
 }
+
+// ---------- 视图：缺口推荐 ----------
 
 export function gapView(gap, index, total) {
   const p = gap.product;
   const matchIds = sortByCategory(gap.matches || []).filter((id) => wardrobe[id]);
-  return [
-    h("div", { class: "card-head" },
-      h("span", { class: "gap-badge" }, "衣柜缺口"),
-      total > 1 ? dots(index, total) : null,
-    ),
-    h("div", {},
-      h("div", { class: "gap-headline" }, gap.headline),
-      h("div", { class: "gap-why" }, gap.why),
-    ),
-    h("div", { class: "product" },
-      h("figure", { class: "tile" },
-        itemImage(p),
-        h("span", { class: "sample-badge" }, "示例"),
+  const rail = [
+    h("div", { class: "rail-head" },
+      h("div", {},
+        h("span", { class: "chip amber" }, "衣柜缺口"), " ",
+        h("span", { class: "chip plain" }, "示例商品"),
       ),
-      h("div", { class: "product-info" },
-        h("div", { class: "product-name" }, p.name),
-        h("div", { class: "product-price" }, `¥${p.price}`, h("small", {}, p.shop || "")),
-        h("div", { class: "qr" },
-          qrBox(p.link),
-          h("div", { class: "qr-text" }, "手机扫码，去淘宝看同款"),
+      total > 1 ? pager(index, total) : null,
+    ),
+    h("div", { class: "gap-layout" },
+      h("div", { class: "product" },
+        thumb(p),
+        h("div", {},
+          h("div", { class: "product-name" }, p.name),
+          h("div", { class: "product-price" }, `¥${p.price}`),
+          h("div", { class: "product-shop" }, p.shop || ""),
         ),
+      ),
+      h("div", { class: "qr" },
+        qrBox(p.link),
+        h("div", { class: "qr-text" }, "手机扫码", h("br"), "去淘宝看同款"),
       ),
     ),
     h("div", {},
       h("div", { class: "matches-title" }, "买了能搭配你的这 ", h("b", {}, String(matchIds.length)), " 件"),
       h("div", { class: "matches" }, matchIds.map((id) => itemImage(wardrobe[id]))),
     ),
-    h("div", { class: "hint" },
+    h("div", { class: "rail-foot" },
       h("span", {}, "商品为示例，非真实在售"),
       h("kbd", {}, total > 1 ? "← → 下一条 · Enter 返回" : "Enter 返回推荐"),
     ),
   ];
+  const caption = [
+    h("div", { class: "say warn" }, gap.headline),
+    h("div", { class: "say-sub" }, `${gap.why}。${gap.detail}。`),
+  ];
+  return { rail, caption };
 }
 
 export function noGapView() {
-  return [
-    h("div", { class: "loading" },
-      h("div", { class: "gap-headline" }, "衣柜够用 👍"),
-      h("div", { class: "gap-why" }, "今天的天气和日程，你现有的衣服都能搭好，不用买新的。"),
-    ),
-    h("div", { class: "hint" }, h("span", {}, ""), h("kbd", {}, "Enter 返回推荐")),
-  ];
+  return {
+    rail: [
+      h("div", { class: "loading" },
+        h("div", { class: "rail-title" }, "衣柜够用 👍"),
+        h("div", { class: "rail-sub" }, "今天不用买新的"),
+      ),
+      h("div", { class: "rail-foot" }, h("kbd", {}, "Enter 返回推荐")),
+    ],
+    caption: [h("div", { class: "say" }, "今天的天气和日程，你现有的衣服都能搭好。")],
+  };
 }
 
 export function loadingView(text = "正在为你搭配…") {
-  return [h("div", { class: "loading" }, h("div", { class: "spinner" }), h("div", {}, text))];
+  return { rail: [h("div", { class: "loading" }, h("div", { class: "spinner" }), h("div", {}, text))], caption: [] };
 }
 
 export function errorView(text) {
-  return [h("div", { class: "loading" }, h("div", {}, "😵"), h("div", {}, text), h("kbd", {}, "按 S 重试"))];
+  return {
+    rail: [h("div", { class: "loading" }, h("div", {}, "😵"), h("div", {}, text), h("kbd", {}, "按 S 重试"))],
+    caption: [],
+  };
 }
 
 // 二维码：用 web/vendor/qrcode/qrcode.js（全局函数 qrcode）画成 SVG
@@ -290,23 +316,34 @@ function qrBox(url) {
   return h("div", { class: "qr-box", title: url }, svg);
 }
 
-// ---------- 卡片切换动画 ----------
+// ---------- 切换动画 ----------
 
-// 换卡片内容。dir = 1 往左滑走（下一套），-1 往右滑走（上一套），0 淡入淡出
-export async function swapCard(nodes, dir = 0) {
-  const body = $("#card .card-body");
-  body.getAnimations().forEach((a) => a.finish());   // 连续快速按键时，先结束上一次动画
-  const dx = dir * 70;
-  if (body.childElementCount) {
-    await body.animate(
+// 换穿搭栏和字幕的内容。dir = 1 往左滑走（下一套），-1 往右滑走（上一套），0 淡入淡出
+export async function swapView(view, dir = 0) {
+  const rail = $("#rail .rail-body");
+  const caption = $("#caption");
+  [rail, caption].forEach((el) => el.getAnimations().forEach((a) => a.finish()));   // 连续快速按键时，先结束上一次动画
+  const dx = dir * 50;
+  const out = [];
+  if (rail.childElementCount) {
+    out.push(rail.animate(
       [{ transform: "none", opacity: 1 }, { transform: `translateX(${-dx}px)`, opacity: 0 }],
-      { duration: 170, easing: "ease-in" },
-    ).finished.catch(() => {});
+      { duration: 160, easing: "ease-in" },
+    ).finished.catch(() => {}));
   }
-  body.replaceChildren(...nodes);
-  body.animate(
+  if (caption.childElementCount) {
+    out.push(caption.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.catch(() => {}));
+  }
+  await Promise.all(out);
+  rail.replaceChildren(...view.rail);
+  caption.replaceChildren(...view.caption);
+  rail.animate(
     [{ transform: `translateX(${dx}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
     { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" },
+  );
+  caption.animate(
+    [{ transform: "translateY(8px)", opacity: 0 }, { transform: "none", opacity: 1 }],
+    { duration: 320, delay: 60, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" },
   );
 }
 
@@ -321,7 +358,7 @@ export function toast(text, kind = "", ms = 2200) {
   toastTimer = setTimeout(() => { el.className = ""; }, ms);
 }
 
-// 角落显示当前识别到的手势（阶段 4 接入；现在键盘操作也会显示，方便演示）
+// 显示当前识别到的手势（阶段 4 接入；现在键盘操作也会显示，方便演示）
 let chipTimer = null;
 export function setGesture(text, ms = 1200) {
   const el = $("#gesture-chip");
