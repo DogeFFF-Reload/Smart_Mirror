@@ -321,7 +321,9 @@ function qrBox(url) {
 // 换穿搭栏和字幕的内容。dir = 1 往左滑走（下一套），-1 往右滑走（上一套），0 淡入淡出
 export async function swapView(view, dir = 0) {
   const rail = $("#rail .rail-body");
-  const caption = $("#caption");
+  // 动画加在面板里面的一层上，而不是面板本身：面板本身的透明度用来做「待机时隐藏」，
+  // 如果动画直接改面板的透明度，待机时加载完推荐，字幕会在待机画面上闪一下
+  const caption = $("#caption .caption-body");
   [rail, caption].forEach((el) => el.getAnimations().forEach((a) => a.finish()));   // 连续快速按键时，先结束上一次动画
   const dx = dir * 50;
   const out = [];
@@ -334,7 +336,8 @@ export async function swapView(view, dir = 0) {
   if (caption.childElementCount) {
     out.push(caption.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.catch(() => {}));
   }
-  await Promise.all(out);
+  // 最多等 250 毫秒：浏览器暂停渲染时（窗口最小化等）动画不会结束，不能让内容一直换不过来
+  await Promise.race([Promise.all(out), new Promise((r) => setTimeout(r, 250))]);
   rail.replaceChildren(...view.rail);
   caption.replaceChildren(...view.caption);
   rail.animate(
@@ -358,7 +361,7 @@ export function toast(text, kind = "", ms = 2200) {
   toastTimer = setTimeout(() => { el.className = ""; }, ms);
 }
 
-// 显示当前识别到的手势（阶段 4 接入；现在键盘操作也会显示，方便演示）
+// 显示当前识别到的手势 / 刚触发的动作。ms = 0 表示一直显示，直到下次调用或 hideGesture()
 let chipTimer = null;
 export function setGesture(text, ms = 1200) {
   const el = $("#gesture-chip");
@@ -366,6 +369,11 @@ export function setGesture(text, ms = 1200) {
   el.classList.add("show");
   clearTimeout(chipTimer);
   if (ms) chipTimer = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+export function hideGesture() {
+  clearTimeout(chipTimer);
+  $("#gesture-chip").classList.remove("show");
 }
 
 // 唤醒进度环：p 从 0 到 1

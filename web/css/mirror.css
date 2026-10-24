@@ -509,6 +509,39 @@ body:not(.is-idle) #wearlog { transition-delay: 0.12s; }
   .rail-foot { grid-auto-flow: column; justify-content: space-between; }
 }
 
+/* ---------- 手部光标 ---------- */
+#hand-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: clamp(40px, 6vmin, 64px);
+  aspect-ratio: 1;
+  margin: calc(clamp(40px, 6vmin, 64px) / -2) 0 0 calc(clamp(40px, 6vmin, 64px) / -2);   /* 让圆心对准手掌 */
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background: radial-gradient(circle, rgba(166, 231, 206, 0.55) 0 18%, rgba(255, 255, 255, 0.08) 20%);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 25;
+}
+#hand-cursor.show { opacity: 1; }
+/* 保持手势的进度：圆环按 --p（0~1）顺时针填满 */
+#hand-cursor i {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: conic-gradient(var(--mint) calc(var(--p, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 64%);
+  mask: radial-gradient(circle, transparent 62%, #000 64%);
+}
+#hand-cursor.fire { animation: cursor-fire 0.45s ease-out; }
+@keyframes cursor-fire {
+  0% { box-shadow: 0 0 0 0 rgba(166, 231, 206, 0.8); }
+  100% { box-shadow: 0 0 0 26px rgba(166, 231, 206, 0); }
+}
+
 /* ---------- 浮层：提示、手势、徽标、调试 ---------- */
 #toast {
   position: fixed;

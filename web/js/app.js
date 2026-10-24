@@ -132,7 +132,7 @@ function renderDebug() {
     "模型错误": mode.llm_error || "无",
     "推荐错误": S.recError || "无",
     "摄像头": camera.status,
-    "手势识别": "未接入（阶段 4）",
+    "手势识别": gestureInfo(),
     "最近手势/按键": S.lastGesture,
     "画面": `${innerWidth}×${innerHeight} ${innerWidth >= innerHeight ? "横屏" : "竖屏"}`,
   });
@@ -169,8 +169,17 @@ export const mirror = {
     }
   },
 
-  next() { step(1); },
-  prev() { step(-1); },
+  // dir 只影响动画方向：1 = 卡片往左滑走，-1 = 往右滑走。挥手时跟着手的方向
+  next(dir = 1) { step(1, dir); },
+  prev() { step(-1, -1); },
+
+  isAwake() { return S.awake; },
+
+  // 「确认」键（Enter / 👍）：待机时唤醒；在缺口卡上返回推荐；在推荐卡上记为今天的穿搭
+  primary() {
+    if (!S.awake) return mirror.wake();
+    if (!mirror.back()) mirror.confirm();
+  },
 
   async confirm() {
     if (!S.awake || S.view !== "outfit" || !S.rec) return;
@@ -230,18 +239,18 @@ export const mirror = {
 };
 window.mirror = mirror;   // 方便在浏览器控制台里调试：mirror.next()
 
-function step(delta) {
+function step(delta, animDir = delta) {
   if (!S.awake || !S.rec) return;
   if (S.view === "outfit") {
     const n = S.rec.outfits.length;
     if (n < 2) return;
     S.outfitIndex = (S.outfitIndex + delta + n) % n;
-    render(delta);
+    render(animDir);
   } else if (S.view === "gap") {
     const n = S.rec.gaps.length;
     if (n < 2) return;
     S.gapIndex = (S.gapIndex + delta + n) % n;
-    render(delta);
+    render(animDir);
   }
 }
 
@@ -259,10 +268,7 @@ document.addEventListener("keydown", (e) => {
     " ": () => mirror.wake(),
     ArrowRight: () => (S.awake ? mirror.next() : mirror.wake()),
     ArrowLeft: () => (S.awake ? mirror.prev() : mirror.wake()),
-    Enter: () => {
-      if (!S.awake) return mirror.wake();
-      if (!mirror.back()) mirror.confirm();
-    },
+    Enter: () => mirror.primary(),
     Escape: () => { if (!mirror.back()) mirror.sleep(); },
     s: () => mirror.switchScenario(),
     d: () => mirror.toggleDebug(),
@@ -284,14 +290,40 @@ function toggleFullscreen() {
 setInterval(() => {
   ui.renderClock(now());
   if (S.awake && Date.now() - S.lastAction > SLEEP_AFTER_MS) mirror.sleep();
+  renderDebug();   // 调试面板里的手势帧率每秒刷新（面板关着时什么都不做）
 }, 1000);
 
 // 旋转屏幕 / 改窗口大小时，调试面板里的分辨率跟着变
 addEventListener("resize", () => renderDebug());
 
 // ---------- 启动 ----------
+// 手势识别的状态（显示在调试面板里）
+let gestureState = null;
+function gestureInfo() {
+  if (!gestureState) return camera.ready ? "正在加载…" : "需要摄像头";
+  const g = gestureState;
+  return g.fps ? `${g.status} · ${g.fps} 帧/秒 · ${g.last}` : g.status;
+}
+
+// 摄像头打开后再加载手势识别。用 import() 动态加载：
+// 万一 MediaPipe 文件缺失或电脑不支持，只是手势不可用，键盘操作完全不受影响
+async function startGestureControl() {
+  const ok = await camera.start();
+  renderDebug();
+  if (!ok) return;
+  try {
+    const mod = await import("./gestures.js");
+    gestureState = mod.gestures;
+    await mod.startGestures(camera.video, mirror, ui);
+  } catch (err) {
+    console.error(err);
+    gestureState = { status: `手势模块加载失败：${err.message}（键盘照常可用）` };
+  }
+  renderDebug();
+}
+
 async function boot() {
-  camera.start().then(() => renderDebug());
+  startGestureControl();
   try {
     const [wardrobe] = await Promise.all([api.wardrobe(), loadState(), loadWearlog()]);
     ui.initData(wardrobe.items, wardrobe.colors);
